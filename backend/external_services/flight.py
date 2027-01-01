@@ -1,10 +1,7 @@
 import os
-from amadeus import Client, ResponseError
-from dotenv import load_dotenv
-import requests
-from amadeus import Location
 
-load_dotenv()
+import requests
+from amadeus import Client, Location, ResponseError
 
 
 class AmadeusFlightService:
@@ -60,7 +57,7 @@ class AmadeusFlightService:
     def confirm_price(self, request_body: dict):
         try:
             response = self.amadeus.shopping.flight_offers.pricing.post(request_body)
-            return response
+            return {"data": response.data, "meta": getattr(response, "meta", None)}
 
         except ResponseError as error:
             raise error
@@ -72,30 +69,16 @@ class AmadeusFlightService:
         IMPORTANT: The flight offer must be recent (from a fresh search/pricing call).
         Amadeus flight offers expire quickly and cannot be booked after they become stale.
         """
-        try:
-            flight_offer = request_body.get("flight_offer")
-            travelers = request_body.get("travelers")
+        flight_offer = request_body.get("flight_offer")
+        travelers = request_body.get("travelers")
+        if not flight_offer:
+            raise ValueError("flight_offer is required in request body")
+        if not travelers:
+            raise ValueError("travelers information is required")
 
-            if not flight_offer:
-                raise ValueError("flight_offer is required in request body")
-            if not travelers:
-                raise ValueError("travelers information is required")
+        return self.amadeus.booking.flight_orders.post(flight_offer, travelers).data
 
-            # The Amadeus SDK expects flight_offer and travelers as separate arguments
-            booked_flight = self.amadeus.booking.flight_orders.post(
-                flight_offer, travelers
-            ).data
-
-            return booked_flight
-
-        except ResponseError as error:
-            # Log the error for debugging
-            print(f"Amadeus API Error: {error}")
-            if hasattr(error, "response"):
-                print(f"Response body: {error.response.body}")
-            raise error
-
-    def search_flights_get(self, request_body: dict) -> dict:
+    def search_flights_get(self, request_body: dict) -> list[dict]:
         try:
             response = self.amadeus.shopping.flight_offers_search.get(
                 **request_body
@@ -104,7 +87,7 @@ class AmadeusFlightService:
         except ResponseError as error:
             raise error
 
-    def view_seat_map_get(self, flightorderId: str) -> dict:
+    def view_seat_map_get(self, flightorderId: str) -> list[dict]:
         try:
             response = self.amadeus.shopping.seatmaps.get(
                 flightOrderId=flightorderId
@@ -113,7 +96,7 @@ class AmadeusFlightService:
         except ResponseError as error:
             raise error
 
-    def view_seat_map_post(self, flight_offer: dict) -> dict:
+    def view_seat_map_post(self, flight_offer: dict) -> list[dict]:
         try:
             body = {"data": [flight_offer]}
             response = self.amadeus.shopping.seatmaps.post(body).data
@@ -153,7 +136,7 @@ class AmadeusFlightService:
         except ResponseError as error:
             raise error
 
-    def airport_city_search(self, request_body: dict) -> dict:
+    def airport_city_search(self, request_body: dict) -> list[dict]:
         try:
             keyword = request_body.get("keyword")
             sub_type = request_body.get("sub_type", "ANY")
@@ -202,11 +185,3 @@ class AmadeusFlightService:
             return response.data
         except ResponseError as error:
             raise error
-
-
-if os.getenv("FLIGHT_SERVICE_PROVIDER", "amadeus").lower() == "mock":
-    from backend.external_services.mock_flight_service import MockFlightService
-
-    amadeus_flight_service = MockFlightService()
-else:
-    amadeus_flight_service = AmadeusFlightService()

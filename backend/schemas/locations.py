@@ -1,10 +1,9 @@
 from pydantic import BaseModel, Field
-from amadeus import Location
 
 
 class AirportCitySearchRequest(BaseModel):
     keyword: str
-    sub_type: str = Field(default=Location.ANY)
+    sub_type: str = Field(default="ANY")
 
 
 class Self(BaseModel):

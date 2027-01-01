@@ -5,6 +5,7 @@ Returns realistic pre-built JSON fixtures instead of calling external flight API
 Activated by setting FLIGHT_SERVICE_PROVIDER=mock in the environment.
 """
 
+from collections.abc import Callable
 import copy
 import json
 import uuid
@@ -16,7 +17,8 @@ from backend.external_services.india import locations
 
 
 class MockFlightService:
-    def __init__(self):
+    def __init__(self, *, quote_lookup: Callable[[str], dict] | None = None):
+        self._quote_lookup = quote_lookup
         self._seat_map = LAYOUT
         self._created_orders = {}
         self._available_seats = set(SELLABLE)
@@ -37,11 +39,11 @@ class MockFlightService:
         return results[:request_body.get("max", 5)]
 
     def confirm_price(self, request_body: dict):
-        offer = reprice(request_body, self._available_seats)
+        offer = reprice(request_body, self._available_seats, self._quote_lookup)
         return _MockResponse(data={"type": "flight-offers-pricing", "flightOffers": [offer]})
 
     def create_flight_order(self, request_body: dict) -> dict:
-        offer = reprice(request_body["flight_offer"], self._available_seats)
+        offer = reprice(request_body["flight_offer"], self._available_seats, self._quote_lookup)
         travelers = copy.deepcopy(request_body["travelers"])
         if len(travelers) != len(offer["travelerPricings"]):
             raise ValueError("Passenger count does not match the selected fare")
@@ -70,7 +72,7 @@ class MockFlightService:
         return self.view_seat_map_post(self.get_flight_order(flightorderId)["flightOffers"][0])
 
     def view_seat_map_post(self, flight_offer: dict) -> list:
-        offer = reprice(flight_offer, self._available_seats)
+        offer = reprice(flight_offer, self._available_seats, self._quote_lookup)
         maps = []
         for segment in (leg for route in offer["itineraries"] for leg in route["segments"]):
             layout = copy.deepcopy(self._seat_map[0])
@@ -100,18 +102,9 @@ class MockFlightService:
                 for code, score in [("BOM", 96), ("DEL", 93), ("BLR", 90), ("CCU", 87), ("GOI", 82)]
                 if code != origin_city_code]
 
-    def get_amadeus_access_token(self) -> str:
-        return "mock-access-token-for-demo-purposes"
-
 
 class _MockResponse:
-    """
-    Minimal mock of the Amadeus SDK Response object.
-
-    The AmadeusFlightService methods return the raw SDK response in some cases
-    (search_flights, confirm_price), which has a .data attribute. This class
-    mimics that interface so the router code works without changes.
-    """
+    """Response shape used by the local simulator."""
 
     def __init__(self, data=None, status_code=200):
         self.data = data

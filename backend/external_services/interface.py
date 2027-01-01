@@ -1,9 +1,4 @@
-"""
-Flight service protocol defining the contract for all flight service implementations.
-
-This protocol enables the Strategy pattern, allowing seamless switching between
-providers (Amadeus, Mock, etc.) via the FLIGHT_SERVICE_PROVIDER env var.
-"""
+"""Client operations used by the Amadeus gateways. Authentication stays inside the client."""
 
 from typing import Protocol, runtime_checkable
 
@@ -16,7 +11,7 @@ class FlightServiceProtocol(Protocol):
         """Search for flights using a POST request body."""
         ...
 
-    def search_flights_get(self, request_body: dict) -> dict:
+    def search_flights_get(self, request_body: dict) -> list[dict]:
         """Search for flights using GET query parameters."""
         ...
 
@@ -28,11 +23,11 @@ class FlightServiceProtocol(Protocol):
         """Create a flight order from a price-confirmed offer."""
         ...
 
-    def view_seat_map_get(self, flightorderId: str) -> dict:
+    def view_seat_map_get(self, flightorderId: str) -> list[dict]:
         """Retrieve seat map using a flight order ID."""
         ...
 
-    def view_seat_map_post(self, flight_offer: dict) -> dict:
+    def view_seat_map_post(self, flight_offer: dict) -> list[dict]:
         """Retrieve seat map using a flight offer payload."""
         ...
 
@@ -44,7 +39,7 @@ class FlightServiceProtocol(Protocol):
         """Cancel a flight order by ID."""
         ...
 
-    def airport_city_search(self, request_body: dict) -> dict:
+    def airport_city_search(self, request_body: dict) -> list[dict]:
         """Search for airports and cities by keyword."""
         ...
 
@@ -56,8 +51,4 @@ class FlightServiceProtocol(Protocol):
         self, origin_city_code: str, period: str
     ) -> list[dict]:
         """Fetch most travelled destinations from an origin city."""
-        ...
-
-    def get_amadeus_access_token(self) -> str:
-        """Retrieve an API access token (or mock equivalent)."""
         ...

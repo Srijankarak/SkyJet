@@ -150,12 +150,22 @@ def checkout_quote(offer_id):
     return record["offer"]
 
 
-def search(q, outbound_id=None, cache_only=False):
-    key = os.getenv("SERPAPI_API_KEY", "").strip()
-    default = "true" if os.getenv("ENVIRONMENT") == "development" else "false"
-    enabled = os.getenv("SKYJET_LIVE_SEARCH", default).lower() == "true"
-    if not key or not enabled or os.getenv("FLIGHT_SERVICE_PROVIDER") != "mock":
-        return {"message": "Live search is disabled."}
+class SerpApiProvider:
+    """Read-only Google Flights listings. Quotes can only be redeemed from Redis."""
+
+    def search(self, query, *, outbound_id=None, cache_only=False):
+        key = os.getenv("SERPAPI_API_KEY", "").strip()
+        default = "true" if os.getenv("ENVIRONMENT") == "development" else "false"
+        enabled = os.getenv("SKYJET_LIVE_SEARCH", default).lower() == "true"
+        if not key or not enabled:
+            return {"message": "Live search is disabled."}
+        return _lookup(query, outbound_id, cache_only, key)
+
+    def checkout_quote(self, offer_id: str) -> dict:
+        return checkout_quote(offer_id)
+
+
+def _lookup(q, outbound_id, cache_only, key):
     params = dict(engine="google_flights", departure_id=q.originLocationCode,
                   arrival_id=q.destinationLocationCode, outbound_date=q.departureDate,
                   gl="in", hl="en", currency="INR", type=1 if q.returnDate else 2,

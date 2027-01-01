@@ -1,4 +1,5 @@
 """Deterministic sample flights. No inventory, fares or schedules are live."""
+from collections.abc import Callable
 from datetime import date, datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
@@ -77,15 +78,17 @@ def make_offer(query: dict, slot: int) -> dict:
     }
 
 
-def reprice(offer: dict, available_seats: set[str]) -> dict:
+def reprice(
+    offer: dict, available_seats: set[str], quote_lookup: Callable[[str], dict] | None = None
+) -> dict:
     """Recompute the quote locally and carry over only valid seat choices."""
     try:
         routes = offer["itineraries"]
         prices = offer["travelerPricings"]
         if offer["id"].startswith("live_"):
-            from backend.external_services.serp_fares import checkout_quote
-
-            rebuilt = checkout_quote(offer["id"])
+            if quote_lookup is None:
+                raise ValueError("Live quotes are disabled")
+            rebuilt = quote_lookup(offer["id"])
         else:
             first = routes[0]["segments"][0]
             kinds = [p["travelerType"] for p in prices]
