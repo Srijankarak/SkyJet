@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ title }}</title></head>
+<body style="margin:0;background:#f1f5fc;color:#102348;font-family:Arial,sans-serif">
+<div style="padding:22px 12px">
+<div style="max-width:560px;margin:auto;background:white;border:1px solid #dde6f4;border-radius:18px;overflow:hidden">
+<div style="padding:20px 24px;background:#155ae8;color:white;font-size:23px;font-weight:bold">&#9992; SkyJet</div>
+<div style="padding:24px">
+<h1 style="font-size:24px;margin:0 0 12px">{{ title }}</h1>
+<p style="font-size:15px;line-height:1.6;color:#415574">{{ text }}</p>
+{% if trip %}
+<p style="font-size:14px">Booking reference &nbsp; <strong>{{ trip.ref }}</strong></p>
+{% for leg in trip.legs %}
+<div style="border:1px solid #dae6fd;border-radius:12px;background:#f6f9ff;margin:12px 0;padding:16px">
+<div style="color:#155ae8;font-size:13px;font-weight:bold">{{ leg.airline }} &nbsp; {{ leg.number }}</div>
+<table role="presentation" width="100%" style="color:#102348;margin-top:10px"><tr>
+<td><strong style="font-size:21px">{{ leg.origin }}</strong><br>{{ leg.start.strftime('%H:%M') }} IST<br><small>{{ leg.start.strftime('%d %b %Y') }}</small></td>
+<td align="center" style="color:#155ae8">&#8594;</td>
+<td align="right"><strong style="font-size:21px">{{ leg.destination }}</strong><br>{{ leg.end.strftime('%H:%M') }} IST<br><small>{{ leg.end.strftime('%d %b %Y') }}</small></td>
+</tr></table></div>
+{% endfor %}
+{% if trip.seats %}<p>Seats &nbsp; <strong>{{ trip.seats }}</strong></p>{% endif %}
+<p>Booking total &nbsp; <strong>{{ trip.amount }}</strong></p>
+{% if trip.demo %}<p style="color:#804400;background:#fff7e8;padding:12px;border-radius:8px;font-size:13px">This is a SkyJet simulation. No airline ticket was issued and no money moved.</p>{% endif %}
+{% endif %}
+<a href="{{ link }}" style="display:inline-block;padding:13px 21px;background:#155ae8;color:white;text-decoration:none;border-radius:9px;font-weight:bold">{{ action }}</a>
+{% if attach %}<p style="color:#415574;font-size:13px;line-height:1.6">Open the attached SkyJet-trip.ics file to add the flights to your calendar. It includes a reminder three hours before each flight.</p>{% endif %}
+</div>
+<div style="padding:17px 24px;border-top:1px solid #e1e9f7;color:#526681;font-size:13px">Need help? <a style="color:#155ae8" href="mailto:{{ support_email }}">{{ support_email }}</a></div>
+</div></div></body></html>
